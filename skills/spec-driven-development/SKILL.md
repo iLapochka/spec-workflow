@@ -171,6 +171,9 @@ One or two sentences: what behavior this spec describes and why it matters.
 - **A rule already specified elsewhere is referenced, never restated.** Name the spec that owns it
   (`unit/one-time-code.md`) and state only what differs here; a rule shared by several specs gets
   its own spec. A restated rule means one change edits every copy and re-verifies every spec.
+  But a verified item never rests on the reference alone: `/spec-workflow:spec-verify` reads no
+  other spec, so "as `<spec>` says" is UNCLEAR. Keep the item's own outcome in it, in a few words
+  ("fails with an error; the account is unchanged"), and the reference for the rest.
 
 ### Granularity
 
