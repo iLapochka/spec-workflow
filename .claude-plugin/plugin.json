@@ -1,0 +1,8 @@
+{
+  "name": "spec-workflow",
+  "version": "1.0.0",
+  "description": "Spec-first workflow: write behavioral specs, verify code against them, track work as GitHub issues and branches.",
+  "author": {
+    "name": "TDV Video Lab"
+  }
+}

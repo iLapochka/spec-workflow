@@ -1,0 +1,104 @@
+# spec-workflow
+
+A Claude Code plugin for spec-first work: behavior is written down as a spec before it is coded,
+the code is then checked against the spec, and every task and every found bug lives in a GitHub
+issue and its own branch.
+
+## Why
+
+These skills, hooks and scripts used to be copied into each project's `.claude/`. A fix to one
+copy never reached the others, and every project drifted. Here they live once: one change is one
+edit, and every project that enables the plugin gets it on its next update.
+
+The plugin holds only what is the same in every project. Each project keeps its own rules —
+`CLAUDE.md`, its check command, its layers — and the plugin reads them from there.
+
+## What it gives
+
+| Command | What it does |
+| --- | --- |
+| `/spec-workflow:start-task` | Finds or creates the task's issue, then switches to its `<type>/#<n>-<Title>` branch |
+| `/spec-workflow:spec-driven-development` | Grills the task, writes the behavioral spec, waits for a yes, then implements it |
+| `/spec-workflow:spec-verify` | Checks the code against a spec, row by row: PASS, FAIL, UNCLEAR or ACCEPTED |
+| `/spec-workflow:report-issue` | Drafts a bug, feature or question issue and creates it once you confirm |
+| `/spec-workflow:grill-me`, `/spec-workflow:grilling` | Stress-tests a plan with rounds of questions, each with a recommended answer |
+
+Hooks, on in every session of a project that enables the plugin:
+
+- **block-git-write** — refuses `git commit`, `git push`, changing remotes, and a branch that would
+  track `origin/<branch>`. The user commits and pushes.
+- **block-shell-file-writes** — refuses `sed -i`, redirects into source files and Python one-liners
+  that write files: edits go through Write/Edit, so the other hooks see them.
+- **remind-claude-md** — before a `.py` file is edited, puts the bullet list of `CLAUDE.md`'s
+  `## Rules` section in front of Claude.
+- **spec-staleness-check** — after a `.py` file is edited, names every spec whose `context` lists it,
+  with the `plan` command to see whether it needs verifying again.
+- **file-size-check** — after an edit, runs the project's `code_quality/check_file_size.py` if it
+  has one.
+
+## How `/spec-workflow:spec-verify` stays cheap
+
+A run judges only what changed. `scripts/spec-verify.py plan <spec>` compares the spec's items and
+the code each earlier row cited (by `ast`, so comments and formatting do not count) with the last
+report, and prints only new items and rows whose cited code or fact changed. Empty output: the
+report is current, no agent starts. An open FAIL whose cited code has not changed refuses to plan,
+so a known failure is fixed — with every path that shares it — before tokens are spent finding it
+again; `--anyway` overrides that.
+
+## What a project provides
+
+```
+CLAUDE.md                        # rules (## Rules bullets), the check command, the review chain
+apps/<app>/specs/INDEX.md        # the lookup list of an app's specs
+apps/<app>/specs/<type>/*.md     # specs; frontmatter `context:` lists the source files they cover
+.claude/spec-verify-facts.md     # settled facts about libraries and the runtime (F<n>)
+.claude/spec-verify-reports/     # reports and their hashes, written by the script
+.claude/spec-verify-rules.md     # optional: the layering breaches spec-verify judges as FAIL
+code_quality/check_file_size.py  # optional: the file size budget
+```
+
+Specs live under `apps/<app>/specs/` and cited paths under `apps/`, `core/`, `docker_files/` and
+`.github/`: the layout of a Django project. Another layout needs `CITED_PATH` in
+`scripts/spec_verify_citations.py` widened.
+
+## Enable it in a project
+
+For yourself only:
+
+```
+/plugin install spec-workflow --marketplace TDV-Video-Lab/spec-workflow
+```
+
+For everyone on the project, in its `.claude/settings.json`, so teammates and cloud sessions get it
+too:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "spec-workflow": {
+      "source": { "source": "github", "repo": "TDV-Video-Lab/spec-workflow" }
+    }
+  },
+  "enabledPlugins": {
+    "spec-workflow@spec-workflow": true
+  }
+}
+```
+
+Before the repository is on GitHub, or to try a change, point Claude Code at this folder instead:
+
+```bash
+claude --plugin-dir ~/Desktop/My/projects/plugins/spec-workflow
+```
+
+In CI, check this repository out next to the project and pass `--plugin-dir` to Claude.
+
+## Requirements
+
+`bash`, `jq`, `python3` (3.11 or newer), and `gh` signed in for the issue and branch skills.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests
+```

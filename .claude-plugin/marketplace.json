@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "spec-workflow",
+  "description": "Spec-first workflow tooling shared by every project.",
+  "owner": {
+    "name": "TDV Video Lab"
+  },
+  "plugins": [
+    {
+      "name": "spec-workflow",
+      "description": "Spec-first workflow: write behavioral specs, verify code against them, track work as GitHub issues and branches.",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}
