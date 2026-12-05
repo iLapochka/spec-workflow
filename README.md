@@ -66,7 +66,7 @@ Specs live under `apps/<app>/specs/` and cited paths under `apps/`, `core/`, `do
 For yourself only:
 
 ```
-/plugin install spec-workflow --marketplace TDV-Video-Lab/spec-workflow
+/plugin install spec-workflow --marketplace iLapochka/spec-workflow
 ```
 
 For everyone on the project, in its `.claude/settings.json`, so teammates and cloud sessions get it
@@ -76,7 +76,7 @@ too:
 {
   "extraKnownMarketplaces": {
     "spec-workflow": {
-      "source": { "source": "github", "repo": "TDV-Video-Lab/spec-workflow" }
+      "source": { "source": "github", "repo": "iLapochka/spec-workflow" }
     }
   },
   "enabledPlugins": {
