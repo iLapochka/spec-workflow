@@ -37,7 +37,9 @@ def say(*, text: str) -> None:
 
 
 def report_path_of(*, spec: str) -> Path:
-    return REPORTS_FOLDER / spec.split('/')[1] / Path(spec).name
+    """`apps/<app>/specs/...` reports in `<app>/`; specs of the root `specs/` folder side by side."""
+    top, package, *_ = spec.split('/')
+    return REPORTS_FOLDER / ('' if top == 'specs' else package) / Path(spec).name
 
 
 # --- the spec ---------------------------------------------------------------------------------
@@ -328,7 +330,8 @@ def main() -> int:
     arguments = [argument for argument in sys.argv[1:] if argument != '--anyway']
     if len(arguments) != 2 or arguments[0] not in ('plan', 'merge'):
         sys.stderr.write(
-            'usage: spec-verify.py plan [--anyway]|merge apps/<app>/specs/<type>/<name>.md\n'
+            'usage: spec-verify.py plan [--anyway]|merge apps|src/<app>/specs/<type>/<name>.md'
+            ' | specs/<type>/<area>/<name>.md\n'
         )
         return 2
     spec = str(Path(arguments[1]).resolve().relative_to(ROOT))

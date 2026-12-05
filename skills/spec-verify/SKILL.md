@@ -15,10 +15,13 @@ allowed-tools: Read, Glob, Grep, Write, Edit, Bash(python3 ${CLAUDE_PLUGIN_ROOT}
 $ARGUMENTS
 ```
 
-Ignore `-v`/`--verbose`. Expect one spec per run; given several, verify each in turn.
+Ignore `-v`/`--verbose`. `--ci` means a CI run: never open library source (see Facts). Expect one
+spec per run; given several, verify each in turn.
 
-- **Spec paths** (`apps/<app>/specs/...md`): verify them.
-- **Source paths**: find specs whose `context` lists them (Grep `apps/*/specs/`); none → say
+- **Spec paths** (`apps/<app>/specs/...md`, `src/<context>/specs/...md`, or `specs/...md` at the
+  root): verify them.
+- **Source paths**: find specs whose `context` lists them (Grep `apps/*/specs/`, `src/*/specs/`
+  and `specs/`); none → say
   "No spec found for `<file>`. Running /spec-workflow:spec-driven-development to create one
   first." and stop.
 - **Nothing**: name the spec you infer from the session, or ask which to verify.
@@ -44,8 +47,8 @@ writes the report: never read the spec file, the previous report or its `.json`.
    it whole. Never read a
    test file, conversation history or `CLAUDE.md`. A second read turn only if a file points at
    one you need.
-3. **One turn:** Write `.claude/spec-verify-reports/<app>/<spec file stem>.partial.md` — only the
-   rows you judged, then `### Failures` / `### Unclear` if non-empty — and run
+3. **One turn:** Write `.claude/spec-verify-reports/<app>/<spec file stem>.partial.md` (no
+   `<app>/` for a spec in the root `specs/`) — only the rows you judged, then `### Failures` / `### Unclear` if non-empty — and run
    `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/spec-verify.py merge <spec>`. It refuses a partial report that misses
    an item or row of the plan: fix the partial file and run it again. Answer with its summary line.
 
@@ -60,24 +63,27 @@ writes the report: never read the spec file, the previous report or its `.json`.
 - **#:** a `ROW` keeps its number; rows of an `ITEM` take numbers from the one the plan names on.
 - **Item:** the id the plan printed for the spec item the row comes from.
 - **Reason:** one line citing the source each verdict rests on as a **full repository path**
-  with lines (`apps/<app>/.../file.py:12-30`; a bare `:40` repeats the last path), never a test
-  file, plus any `F<n>`. The script hashes the functions and classes at those lines: a row whose
-  Reason cites nothing it can resolve is judged again on every run.
+  with lines (`apps/<app>/.../file.py:12-30`, `src/.../File.tsx:12-30`; a bare `:40` repeats the
+  last path), never a test file, plus any `F<n>`. The script hashes what those lines touch — Python
+  functions and classes; TS statements, a component's body statements one by one, CSS rules: a
+  row whose Reason cites nothing it can resolve is judged again on every run.
 - `### Failures` — per FAIL: `#<n>`, what the spec expects, what the code does, `- Scenario:`,
   `- Failing test:`. `### Unclear` — per UNCLEAR: `#<n>` and the fact that would settle it.
 
 ## Facts
 
-`.claude/spec-verify-facts.md` holds settled facts (`F<n>`) about libraries and the deployed
-runtime. Cite them in Reasons; do not open a library's source for what a fact covers. Open library
-source only for a question no fact covers, and add the answer the moment it is settled:
-`bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-verify-add-fact.sh "<fact>" "<library@version from uv.lock>" "<source
-path:line>"` prints the `F<n>` to cite. Other runs add facts in parallel: never number a fact
-yourself, never Write the facts file. Spend at most two turns in library source, all lookups of a
-turn batched in one command; still unsettled, the row is UNCLEAR, naming the fact for the caller
-to add. A cited fact whose version left `uv.lock` makes its rows show up in the plan: re-check the
-fact and correct only its row with Edit. With no `.venv/` (CI installs no dependencies), never look
-for library source elsewhere: the row is UNCLEAR, naming the fact to add locally.
+`.claude/spec-verify-facts.md` holds settled facts (`F<n>`) about libraries, the browser and the
+deployed runtime. Cite them in Reasons; do not open a library's source for what a fact covers. Open
+library source (`.venv/` or `node_modules/`) only for a question no fact covers, and add the answer
+the moment it is settled: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-verify-add-fact.sh "<fact>"
+"<library@version from uv.lock or package-lock.json>" "<source path:line>"` prints the `F<n>` to
+cite. Other runs add facts in parallel: never number a fact yourself, never Write the facts file.
+Spend at most two turns in library source, all lookups of a turn batched in one command; still
+unsettled, the row is UNCLEAR, naming the fact for the caller to add. A cited fact whose version
+left the lock file makes its rows show up in the plan: re-check the fact and correct only its row
+with Edit. In a `--ci` run, or with the library not installed (CI installs no Python
+dependencies), never look for library source elsewhere: the row is UNCLEAR, naming the fact to add
+locally.
 
 ## Verdicts
 
@@ -90,6 +96,9 @@ for library source elsewhere: the row is UNCLEAR, naming the fact to add locally
 
 - **Invariants:** look for a path that violates them (a bulk `update()` bypassing `save()` is FAIL).
 - **Idempotency:** needs a key or uniqueness constraint; "unlikely" is FAIL.
+- **Screen states:** a control disabled on one path but not another, an error never cleared, an
+  older response overwriting a newer one is FAIL; a double submit needs a guard (a disabled
+  control, an in-flight flag) — "users rarely click twice" is FAIL.
 - **Layering is FAIL:** a breach of the project's layering rules, listed in
   `.claude/spec-verify-rules.md` — read it in step 2's turn when it exists; without it, judge only
   what the spec states.

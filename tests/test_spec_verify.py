@@ -78,6 +78,7 @@ class SpecVerifyPlanTests(TestCase):
             module.FACTS_FILE = self.root / 'facts.md'
         self.script.REPORTS_FOLDER = self.root / '.claude' / 'spec-verify-reports'
         self.citations.UV_LOCK_FILE = self.root / 'uv.lock'
+        self.citations.NPM_LOCK_FILE = self.root / 'package-lock.json'
         self.write(path='apps/demo/models.py', text=MODELS)
         self.write(path=SPEC, text=SPEC_TEXT)
         self.write(
@@ -238,3 +239,28 @@ class SpecVerifyPlanTests(TestCase):
 
         with redirect_stdout(io.StringIO()):
             self.assertEqual(self.script.print_plan(spec=SPEC), 0)
+
+    def test_a_root_specs_folder_reports_side_by_side_and_hashes_css_by_rule(self):
+        spec = 'specs/component/demo/buttons.md'
+        css = '.primary {\n  color: red;\n}\n\n.ghost {\n  color: gray;\n}\n'
+        self.write(path='src/buttons.css', text=css)
+        self.write(
+            path=spec,
+            text='---\nname: Buttons\ncontext:\n  - src/buttons.css\n---\n\n## Behaviors\n\n'
+            '- The primary button is red.\n- The ghost button is gray.\n',
+        )
+        primary, ghost = (item['id'] for item in self.script.spec_items(spec=spec))
+        self.write(
+            path='.claude/spec-verify-reports/buttons.partial.md',
+            text=f'| 1 | {primary} | Red | PASS | src/buttons.css:1-3 |\n'
+            f'| 2 | {ghost} | Gray | PASS | src/buttons.css:5-7 |\n',
+        )
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(self.script.merge(spec=spec), 0)
+        self.assertTrue((self.root / '.claude/spec-verify-reports/buttons.md').is_file())
+
+        self.write(path='src/buttons.css', text=css.replace('gray', 'silver').replace('  color', 'color'))
+
+        self.assertEqual(
+            sorted(row['number'] for row, _ in self.script.build_plan(spec=spec)['stale']), ['2']
+        )

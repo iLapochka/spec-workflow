@@ -33,7 +33,13 @@ Do not proceed without a clear subject.
 
 ## Step 1b — Scope check (this repo owns the business rules)
 
-This repository is the **system of record**. Every business decision — validation, permissions,
+**The project's conventions win.** The placement, spec types, paths, template and quality gate in
+this skill fit a backend that owns its business rules. A project that sets its own — in the Specs
+section of `CLAUDE.md`, or in `.claude/rules/specs.md` (read it now when it exists) — follows those
+wherever they differ. A frontend, for one, leaves every business rule to its backend, keeps its
+specs in a root `specs/<type>/<area>/` folder with one `specs/INDEX.md`, and has `component` specs.
+
+Otherwise, this repository is the **system of record**. Every business decision — validation, permissions,
 workflow state, computed values — is decided here and returned to clients as a result.
 
 Before writing the spec, check where the behavior belongs:
@@ -57,7 +63,10 @@ spec's starting intent; Step 5b then only covers what the written text still lea
 ## Step 2 — Read the app's INDEX.md
 
 Specs live inside the app they describe. Work out which app the behavior belongs to (the packages
-under `apps/`), then check if `apps/<app>/specs/INDEX.md` exists. If it does, read it.
+under `apps/`), then check if `apps/<app>/specs/INDEX.md` exists. If it does, read it. A project
+that keeps its packages under `src/` (a bounded context per package) uses `src/<context>/` wherever
+this skill says `apps/<app>/`; follow the INDEX format that project's existing indexes use. A
+project with one root `specs/` folder reads `specs/INDEX.md`.
 
 Never glob or grep a specs directory to find a spec — the index is the lookup mechanism.
 

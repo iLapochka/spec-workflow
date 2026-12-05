@@ -26,14 +26,14 @@ if echo "$NORM" | grep -qE '(^|[;&|(]\s*)(sed|perl|gsed)\s+(-[^ ]*\s+)*-i'; then
   deny "$USE_THE_TOOL in-place sed/perl."
 fi
 
-# Python one-liners and heredocs that write files.
-if echo "$NORM" | grep -qE '\.write_text\(|\.writelines\(|open\([^)]*[",'"'"']w' \
-  && echo "$NORM" | grep -qE '(^|[;&|(]\s*)(python|python3|uv run python)\b'; then
-  deny "$USE_THE_TOOL a python script writing a file."
+# Python or Node one-liners and heredocs that write files.
+if echo "$NORM" | grep -qE '\.write_text\(|\.writelines\(|open\([^)]*[",'"'"']w|writeFileSync|writeFile\(|appendFileSync' \
+  && echo "$NORM" | grep -qE '(^|[;&|(]\s*)(python|python3|uv run python|node|npx tsx)\b'; then
+  deny "$USE_THE_TOOL a script writing a file."
 fi
 
 # Redirects and tee into a source or config file that is not a scratch path.
-if echo "$NORM" | grep -qE '(>>?|tee(\s+-[^ ]+)*)\s+"?'"'"'?[^ ;&|"'"'"']*\.(py|md|toml|json|ya?ml|cfg|ini|txt|sh|html|css|js)\b'; then
+if echo "$NORM" | grep -qE '(>>?|tee(\s+-[^ ]+)*)\s+"?'"'"'?[^ ;&|"'"'"']*\.(py|md|toml|json|ya?ml|cfg|ini|txt|sh|html|css|js|jsx|mjs|cjs|ts|tsx)\b'; then
   if ! echo "$NORM" | grep -qE '(>>?|tee(\s+-[^ ]+)*)\s+"?'"'"'?(/tmp|/private/tmp|/dev/null)'; then
     deny "$USE_THE_TOOL a shell redirect into a source file."
   fi

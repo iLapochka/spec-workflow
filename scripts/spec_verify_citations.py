@@ -1,7 +1,11 @@
-"""Hashes for what a /spec-verify Reason cites: code symbols by `ast.unparse`, and facts by row."""
+"""Hashes for what a /spec-verify Reason cites: code symbols, and facts by row.
+
+Python is hashed here by `ast.unparse`; TS, TSX, JS and CSS by spec_verify_symbols.mjs, with the
+project's own Vite parser."""
 
 import ast
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -12,7 +16,13 @@ from pathlib import Path
 ROOT = Path(os.environ.get('CLAUDE_PROJECT_DIR') or Path.cwd()).resolve()
 FACTS_FILE = ROOT / '.claude' / 'spec-verify-facts.md'
 UV_LOCK_FILE = ROOT / 'uv.lock'
-CITED_PATH = r'(?:(?:apps|core|docker_files|\.github)/[\w./-]*[\w-]|[\w-]+\.(?:py|ya?ml|toml))'
+NPM_LOCK_FILE = ROOT / 'package-lock.json'
+SYMBOLS_SCRIPT = Path(__file__).resolve().with_name('spec_verify_symbols.mjs')
+NODE_PARSED = ('.ts', '.tsx', '.js', '.jsx', '.mjs', '.css')
+CITED_PATH = (
+    r'(?:(?:apps|src|core|docker_files|docker|scripts|public|\.github)/[\w./-]*[\w-]'
+    r'|[\w-]+(?:\.[\w-]+)*\.(?:py|ya?ml|toml|tsx?|mjs|css|html|conf|json|sh))'
+)
 CITATION = re.compile(
     rf'(?P<path>{CITED_PATH})(?::(?P<start>\d+)(?:-(?P<end>\d+))?)?'
     r'|(?<![\w.:]):(?P<bare_start>\d+)(?:-(?P<bare_end>\d+))?'
@@ -59,10 +69,22 @@ def statement_key(*, statement: ast.stmt) -> str:
     return '@' + short_hash(text=ast.unparse(statement))
 
 
+def node_symbols(*, path: str) -> list[tuple[str, int, int, str]] | None:
+    """A TS, JS or CSS file's symbols from spec_verify_symbols.mjs; None: hash the whole file."""
+    # ponytail: one node process per file; batch the paths if a plan ever gets slow.
+    listed = subprocess.run(
+        ['node', str(SYMBOLS_SCRIPT), path], cwd=ROOT, capture_output=True, text=True, check=False
+    )
+    symbols = json.loads(listed.stdout or '{}').get(path)
+    return [tuple(symbol) for symbol in symbols] if symbols else None
+
+
 @cache
 def file_symbols(*, path: str) -> list[tuple[str, int, int, str]]:
     """(key, first line, last line, hash) for every top-level statement, class body and method."""
     source = (ROOT / path).read_text()
+    if path.endswith(NODE_PARSED) and (symbols := node_symbols(path=path)):
+        return symbols
     if not path.endswith('.py'):
         return [(WHOLE_FILE, 1, source.count('\n') + 1, short_hash(text=source))]
     try:
@@ -152,17 +174,27 @@ def current_symbol_hash(*, key: str) -> str | None:
 def locked_versions() -> dict[str, str]:
     lock_text = UV_LOCK_FILE.read_text() if UV_LOCK_FILE.is_file() else ''
     package = re.compile(r'^name = "([^"]+)"\nversion = "([^"]+)"', re.MULTILINE)
-    return {name.lower(): version for name, version in package.findall(lock_text)}
+    versions = {name.lower(): version for name, version in package.findall(lock_text)}
+    npm_packages = (
+        json.loads(NPM_LOCK_FILE.read_text()).get('packages', {}) if NPM_LOCK_FILE.is_file() else {}
+    )
+    for path, entry in npm_packages.items():
+        if path.startswith('node_modules/'):
+            versions[path.rpartition('node_modules/')[2].lower()] = entry.get('version', '')
+    return versions
 
 
 @cache
 def fact_hashes() -> dict[str, str]:
-    """F<n> -> hash of its row; a fact whose library version left uv.lock hashes as outdated."""
+    """F<n> -> hash of its row; a fact whose library version left the lock file is outdated."""
     hashes = {}
     for row in re.findall(r'^\| (F\d+) \|(.*)$', FACTS_FILE.read_text(), re.MULTILINE):
         fact_id, rest = row
         cells = [cell.strip() for cell in rest.split('|')]
-        library, _, version = (cells[1] if len(cells) > 1 else '').partition('@')
+        cell = cells[1] if len(cells) > 1 else ''
+        # The first `@` after an npm scope's own (`@testing-library/react@16.3.0`).
+        at = cell.find('@', 1)
+        library, version = (cell[:at], cell[at + 1 :]) if at > 0 else ('', '')
         locked = locked_versions().get(library.lower())
         outdated = locked is not None and version and locked != version
         hashes[fact_id] = 'outdated' if outdated else short_hash(text=rest)

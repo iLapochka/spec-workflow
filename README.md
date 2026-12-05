@@ -27,19 +27,21 @@ Hooks, on in every session of a project that enables the plugin:
 
 - **block-git-write** — refuses `git commit`, `git push`, changing remotes, and a branch that would
   track `origin/<branch>`. The user commits and pushes.
-- **block-shell-file-writes** — refuses `sed -i`, redirects into source files and Python one-liners
-  that write files: edits go through Write/Edit, so the other hooks see them.
-- **remind-claude-md** — before a `.py` file is edited, puts the bullet list of `CLAUDE.md`'s
-  `## Rules` section in front of Claude.
-- **spec-staleness-check** — after a `.py` file is edited, names every spec whose `context` lists it,
-  with the `plan` command to see whether it needs verifying again.
+- **block-shell-file-writes** — refuses `sed -i`, redirects into source files and Python or Node
+  one-liners that write files: edits go through Write/Edit, so the other hooks see them.
+- **remind-claude-md** — before a source file (`.py`, `.ts`, `.tsx`, `.js`, `.mjs`, `.css`) is
+  edited, puts the bullet list of `CLAUDE.md`'s `## Rules` section in front of Claude.
+- **spec-staleness-check** — after a source file is edited, names every spec whose `context` lists
+  it, with the `plan` command to see whether it needs verifying again.
 - **file-size-check** — after an edit, runs the project's `code_quality/check_file_size.py` if it
   has one.
 
 ## How `/spec-workflow:spec-verify` stays cheap
 
 A run judges only what changed. `scripts/spec-verify.py plan <spec>` compares the spec's items and
-the code each earlier row cited (by `ast`, so comments and formatting do not count) with the last
+the code each earlier row cited (Python by `ast`; TS, TSX, JS and CSS by
+`scripts/spec_verify_symbols.mjs` with the project's own Vite parser — so comments and formatting
+do not count) with the last
 report, and prints only new items and rows whose cited code or fact changed. Empty output: the
 report is current, no agent starts. An open FAIL whose cited code has not changed refuses to plan,
 so a known failure is fixed — with every path that shares it — before tokens are spent finding it
@@ -57,9 +59,15 @@ apps/<app>/specs/<type>/*.md     # specs; frontmatter `context:` lists the sourc
 code_quality/check_file_size.py  # optional: the file size budget
 ```
 
-Specs live under `apps/<app>/specs/` and cited paths under `apps/`, `core/`, `docker_files/` and
-`.github/`: the layout of a Django project. Another layout needs `CITED_PATH` in
-`scripts/spec_verify_citations.py` widened.
+Specs live under `apps/<app>/specs/` (a Django project), `src/<context>/specs/` (a DDD one) or in
+one root `specs/<type>/<area>/` folder with `specs/INDEX.md` (a frontend, whose reports then sit
+side by side in `.claude/spec-verify-reports/`). Cited paths sit under `apps/`, `src/`, `core/`,
+`docker_files/`, `docker/`, `scripts/`, `public/` and `.github/`. Another layout needs `CITED_PATH`
+in `scripts/spec_verify_citations.py` widened.
+
+A project whose conventions differ from the backend defaults of `/spec-workflow:spec-driven-development`
+(spec types, the template, the quality gate) writes its own in `.claude/rules/specs.md`; the skill
+reads it.
 
 ## Enable it in a project
 
@@ -95,7 +103,9 @@ In CI, check this repository out next to the project and pass `--plugin-dir` to 
 
 ## Requirements
 
-`bash`, `jq`, `python3` (3.11 or newer), and `gh` signed in for the issue and branch skills.
+`bash`, `jq`, `python3` (3.11 or newer), and `gh` signed in for the issue and branch skills. A
+project with TS or CSS code also needs `node`, and `vite` installed in its `node_modules/`; without
+Vite its scripts are hashed as whole files.
 
 ## Tests
 

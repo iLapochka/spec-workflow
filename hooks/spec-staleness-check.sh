@@ -13,11 +13,12 @@ FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
 
 # Only application code is spec-covered.
 case "$FILE_PATH" in
-  *.py) ;;
+  *.py|*.ts|*.tsx|*.js|*.jsx|*.mjs|*.css) ;;
   *) exit 0 ;;
 esac
 case "$FILE_PATH" in
-  */.venv/*|*/migrations/*|*/tests/*|*_test.py|test_*.py|*/__init__.py) exit 0 ;;
+  */.venv/*|*/migrations/*|*/alembic/*|*/tests/*|*_test.py|test_*.py|*/__init__.py) exit 0 ;;
+  */node_modules/*|*/__tests__/*|*.test.*|*.d.ts) exit 0 ;;
 esac
 
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(echo "$INPUT" | jq -r '.cwd // empty' 2>/dev/null)}"
@@ -25,7 +26,8 @@ PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(echo "$INPUT" | jq -r '.cwd // empty' 2>/de
 # Matched by repository-relative path: models.py exists in every app.
 RELATIVE_PATH="${FILE_PATH#"$PROJECT_DIR"/}"
 
-# Specs live inside the app they describe: apps/<app>/specs/<type>/<behavior>.md
+# Specs live inside the app they describe: apps/<app>/specs/ (Django) or src/<context>/specs/;
+# or in one specs/ folder at the root (a frontend).
 MATCHES=()
 while IFS= read -r spec_file; do
   # The whole `context:` list of the frontmatter, however long it runs.
@@ -38,7 +40,7 @@ while IFS= read -r spec_file; do
     ' "$spec_file"; then
     MATCHES+=("${spec_file#"$PROJECT_DIR"/}")
   fi
-done < <(find "$PROJECT_DIR/apps" -path '*/specs/*' -name '*.md' -not -name 'INDEX.md' 2>/dev/null)
+done < <(find "$PROJECT_DIR/apps" "$PROJECT_DIR/src" "$PROJECT_DIR/specs" -path '*/specs/*' -name '*.md' -not -name 'INDEX.md' 2>/dev/null)
 
 if [[ ${#MATCHES[@]} -gt 0 ]]; then
   WARNING=$(printf "Spec coverage detected for: %s\nCheck each spec's plan; run /spec-workflow:spec-verify only on one that prints something:" "$RELATIVE_PATH")

@@ -9,7 +9,7 @@ FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
 [[ -z "$FILE_PATH" ]] && exit 0
 
 case "$FILE_PATH" in
-  *.py) ;;
+  *.py|*.ts|*.tsx|*.js|*.jsx|*.mjs|*.css) ;;
   *) exit 0 ;;
 esac
 
