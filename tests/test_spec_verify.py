@@ -177,6 +177,18 @@ class SpecVerifyPlanTests(TestCase):
 
         self.assertEqual(self.stale_numbers(), ['1'])
 
+    def test_a_fact_of_several_libraries_is_current_until_one_of_them_is_bumped(self):
+        fact = '| F1 | Links are strings | linklib@1.0, @scope/urls@3.1 | source | 2026-12-01 |\n'
+        self.write(path='package-lock.json', text='{"packages": {"node_modules/@scope/urls": {"version": "3.1"}}}')
+        self.write(path='facts.md', text=fact)
+        for report in (self.root / '.claude/spec-verify-reports/demo').glob('demo.*'):
+            report.unlink()
+        self.verify_everything()
+
+        self.assertEqual(self.stale_numbers(), [])
+        self.write(path='package-lock.json', text='{"packages": {"node_modules/@scope/urls": {"version": "3.2"}}}')
+        self.assertEqual(self.stale_numbers(), ['1'])
+
     def test_the_plan_prints_a_stale_item_once_with_the_facts_its_rows_cite(self):
         self.write(
             path='apps/demo/models.py',

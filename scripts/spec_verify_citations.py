@@ -28,6 +28,8 @@ CITATION = re.compile(
     r'|(?<![\w.:]):(?P<bare_start>\d+)(?:-(?P<bare_end>\d+))?'
 )
 CITED_FACT = re.compile(r'\bF(\d+)\b')
+# An npm scope keeps its own `@`: `@testing-library/react@16.3.0`.
+LIBRARY_AT_VERSION = re.compile(r'(@?[\w.-]+(?:/[\w.-]+)?)@([\w.+-]*\w)')
 FUNCTION_NODES = (ast.FunctionDef, ast.AsyncFunctionDef)
 WHOLE_FILE = '<file>'
 
@@ -192,11 +194,11 @@ def fact_hashes() -> dict[str, str]:
         fact_id, rest = row
         cells = [cell.strip() for cell in rest.split('|')]
         cell = cells[1] if len(cells) > 1 else ''
-        # The first `@` after an npm scope's own (`@testing-library/react@16.3.0`).
-        at = cell.find('@', 1)
-        library, version = (cell[:at], cell[at + 1 :]) if at > 0 else ('', '')
-        locked = locked_versions().get(library.lower())
-        outdated = locked is not None and version and locked != version
+        # Every `library@version` of the cell: `pyjwt@2.15.1, djangorestframework-simplejwt@5.5.1`.
+        outdated = any(
+            locked_versions().get(library.lower()) not in (None, version)
+            for library, version in LIBRARY_AT_VERSION.findall(cell)
+        )
         hashes[fact_id] = 'outdated' if outdated else short_hash(text=rest)
     return hashes
 
