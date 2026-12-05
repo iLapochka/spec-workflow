@@ -324,9 +324,13 @@ After implementation, in this order — `/spec-workflow:spec-verify` runs last, 
    must pass. If a target it runs is missing, say so explicitly instead of skipping it silently.
 2. If the change touches the schema, generate the migration the way `CLAUDE.md` says, **read
    it**, and confirm it does what the spec implies before applying it.
-3. Run the review chain from `CLAUDE.md`: review → fix the confirmed findings, say why each other
-   one was dropped → the check command green → any further review step it names, its findings
-   reported, applied only on the user's yes, then the check command green again.
+3. **Ask the user before the review chain — every time, never skip the question.** Once the check
+   command is green, stop and ask (with `AskUserQuestion`) whether to run the review chain from
+   `CLAUDE.md` now: review → ponytail review → spec-verify → merge dev. On yes, run it; on no,
+   report the work as checked but unreviewed and stop. Then the chain: review → fix the confirmed
+   findings, say why each other one was dropped → the check command green → any further review
+   step it names, its findings reported, applied only on the user's yes, then the check command
+   green again.
 4. Run `/spec-workflow:spec-verify` against the spec, now that the code will not change again.
    - The skill saves its own report and starts the next run from it; do not save or summarize it
      yourself. One invocation per spec, all sent in one message so they run in parallel and
@@ -367,6 +371,7 @@ After implementation, in this order — `/spec-workflow:spec-verify` runs last, 
   stop and ask. The spec is the source of truth.
 - **Never present work as done while spec-verify reports any FAIL or UNCLEAR, or before
   the check command passes.** An accepted item must link its issue: `(accepted: #<n>)`.
+- **Never end a coding turn without asking whether to run the review chain** (Step 8.3).
 - **Never run `git commit` or `git push`.**
 
 ---
