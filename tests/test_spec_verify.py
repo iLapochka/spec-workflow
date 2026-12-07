@@ -276,3 +276,27 @@ class SpecVerifyPlanTests(TestCase):
         self.assertEqual(
             sorted(row['number'] for row, _ in self.script.build_plan(spec=spec)['stale']), ['2']
         )
+
+    def changed_keys(self, *, symbols):
+        return sorted(
+            key
+            for key, stored in symbols.items()
+            if self.citations.current_symbol_hash(key=key) != stored
+        )
+
+    def test_a_makefile_and_a_file_not_there_yet_carry_until_they_change(self):
+        self.write(path='Makefile', text='worker:\n\tcelery worker -Q celery\n')
+        symbols = self.citations.cited_symbols(
+            reason='`Makefile:1-2`; `apps/demo/` has no `admin.py`'
+        )
+
+        self.assertEqual([key for key in symbols if key.startswith('unresolved')], [])
+        self.assertEqual(self.changed_keys(symbols=symbols), [])
+
+        self.write(path='Makefile', text='worker:\n\tcelery worker -Q celery,merges\n')
+        self.write(path='apps/demo/admin.py', text='registered = True\n')
+
+        self.assertEqual(
+            self.changed_keys(symbols=symbols),
+            ['Makefile::<file>', 'apps/demo/admin.py::<entries>', 'apps/demo::<entries>'],
+        )

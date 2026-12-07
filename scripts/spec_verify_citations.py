@@ -21,7 +21,8 @@ SYMBOLS_SCRIPT = Path(__file__).resolve().with_name('spec_verify_symbols.mjs')
 NODE_PARSED = ('.ts', '.tsx', '.js', '.jsx', '.mjs', '.css')
 CITED_PATH = (
     r'(?:(?:apps|src|core|docker_files|docker|scripts|public|\.github)/[\w./-]*[\w-]'
-    r'|[\w-]+(?:\.[\w-]+)*\.(?:py|ya?ml|toml|tsx?|mjs|css|html|conf|json|sh))'
+    r'|[\w-]+(?:\.[\w-]+)*\.(?:py|ya?ml|toml|tsx?|mjs|css|html|conf|json|sh)'
+    r'|\bMakefile\b|\bDockerfile\b)'
 )
 CITATION = re.compile(
     rf'(?P<path>{CITED_PATH})(?::(?P<start>\d+)(?:-(?P<end>\d+))?)?'
@@ -32,6 +33,8 @@ CITED_FACT = re.compile(r'\bF(\d+)\b')
 LIBRARY_AT_VERSION = re.compile(r'(@?[\w.-]+(?:/[\w.-]+)?)@([\w.+-]*\w)')
 FUNCTION_NODES = (ast.FunctionDef, ast.AsyncFunctionDef)
 WHOLE_FILE = '<file>'
+# What stands at a cited path that is no file: a folder's entries, or nothing there yet.
+NOT_A_FILE = '<entries>'
 
 
 def short_hash(*, text: str) -> str:
@@ -53,7 +56,10 @@ def resolve_path(*, cited: str) -> str | None:
     if (ROOT / cited).is_file():
         return cited
     candidates = tracked_paths_by_name().get(Path(cited).name, [])
-    return candidates[0] if len(candidates) == 1 else None
+    if len(candidates) == 1:
+        return candidates[0]
+    # A path with a folder is taken as written: a Reason may cite a folder or a file not there.
+    return cited if '/' in cited else None
 
 
 def node_lines(*, node: ast.stmt) -> tuple[int, int]:
@@ -137,7 +143,20 @@ def file_symbols(*, path: str) -> list[tuple[str, int, int, str]]:
     return symbols
 
 
+def not_a_file_hash(*, path: str) -> str:
+    """A folder's entry names; `absent` while nothing is there; the file's text once one is."""
+    cited = ROOT / path
+    if cited.is_file():
+        return short_hash(text=cited.read_text())
+    if not cited.is_dir():
+        return 'absent'
+    entries = sorted(entry.name for entry in cited.iterdir() if entry.name != '__pycache__')
+    return short_hash(text='\n'.join(entries))
+
+
 def symbols_at(*, path: str, first_line: int | None, last_line: int | None) -> dict[str, str]:
+    if not (ROOT / path).is_file():
+        return {f'{path}::{NOT_A_FILE}': not_a_file_hash(path=path)}
     symbols = file_symbols(path=path)
     if first_line is None:
         return {f'{path}::{WHOLE_FILE}': short_hash(text=(ROOT / path).read_text())}
@@ -165,6 +184,8 @@ def current_symbol_hash(*, key: str) -> str | None:
     if key.startswith('F'):
         return fact_hashes().get(key)
     path, _, symbol = key.partition('::')
+    if symbol == NOT_A_FILE:
+        return not_a_file_hash(path=path)
     if not symbol or not (ROOT / path).is_file():
         return None
     if symbol == WHOLE_FILE:
@@ -209,7 +230,12 @@ def cited_symbols(*, reason: str) -> dict[str, str]:
     last_path: str | None = None
     for match in CITATION.finditer(reason):
         if match.group('path'):
-            last_path = resolve_path(cited=match.group('path'))
+            cited = match.group('path')
+            # A bare file name right after a folder names a file in it: "`apps/x/` has no `admin.py`".
+            if last_path is not None and '/' not in cited and (ROOT / last_path).is_dir():
+                last_path = f'{last_path}/{cited}'
+            else:
+                last_path = resolve_path(cited=cited)
             if last_path is None:
                 symbols[f'unresolved:{match.group("path")}'] = 'unresolved'
                 continue
