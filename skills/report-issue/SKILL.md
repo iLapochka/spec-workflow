@@ -111,6 +111,41 @@ _Found by `/spec-workflow:spec-verify`, <YYYY-MM-DD>._
 - All spec-vs-code mismatches from one run: **one** `question` issue, checklist.
 - All UNCLEAR items from one run: **one** `question` issue, checklist.
 
+## Step 5b — Affected clients
+
+Skip when the issue lives in a client repository, or when the project has no other repositories.
+The client repositories are the ones the project's CLAUDE.md names (e.g. a frontend and a mobile
+app that call this API); if it names none, ask for them once.
+
+For each client give a verdict before asking anything, one line each, backed by evidence:
+
+| Verdict | When |
+| --- | --- |
+| `affected` | The client calls the changed endpoint, reads the changed field or shows the broken behavior — name the endpoint/field and, when the client's code is at hand, the file that uses it |
+| `not affected` | The change is internal: no wire contract, response or user-visible behavior changes |
+| `unsure` | It may touch the contract and the client's code was not checked — say what would settle it |
+
+Then ask: "Create linked issues for <clients>?" — the user decides, the verdict only recommends.
+
+Each client issue gets its own draft, written for that client, not a copy of the backend issue:
+
+```markdown
+**API change**
+<What changes on the wire: endpoint, fields added/removed/renamed, new error codes, status values.
+"None" when only behavior changes.>
+
+**What to change in the client**
+<The screen or flow and what it must do now — show, hide, handle, migrate.>
+
+**Verdict**
+<`affected` / `unsure`, with the evidence from the table above.>
+
+Parent: <owner>/<backend repo>#<n>
+```
+
+Same label rules as Step 2; the priority may differ from the parent (a P0 on the backend can be a
+P2 for a client that only needs a new field).
+
 ## Step 6 — Show the draft, then create
 
 Show every draft (label, title, body) and wait for the user to confirm or edit. Then create:
@@ -123,6 +158,16 @@ Write the body to a file in the scratchpad with the Write tool and pass `--body-
 `--body` breaks on quotes. If `gh` answers "Could not resolve to a Repository", the active account
 has no access: run with `GH_TOKEN=$(gh auth token --user <account with access>)` (see
 `gh auth status`) instead of switching the active account.
+
+Create the parent first, then each confirmed client issue with `-R <owner>/<client repo>`, and
+attach it to the parent as a sub-issue (cross-repository within one owner works):
+
+```bash
+child_id=$(gh api repos/<owner>/<client repo>/issues/<child n> --jq .id)
+gh api repos/<owner>/<backend repo>/issues/<parent n>/sub_issues -F sub_issue_id="$child_id"
+```
+
+`sub_issue_id` is the issue's numeric `id`, not its number.
 
 Report each created issue's number and link.
 
