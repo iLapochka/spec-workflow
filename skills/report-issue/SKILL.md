@@ -140,6 +140,8 @@ Each client issue gets its own draft, written for that client, not a copy of the
 **Verdict**
 <`affected` / `unsure`, with the evidence from the table above.>
 
+**Start when** <owner>/<backend repo>#<n> is closed — <why: the API does not exist yet / ship together with the backend>.
+
 Parent: <owner>/<backend repo>#<n>
 ```
 
@@ -160,14 +162,18 @@ has no access: run with `GH_TOKEN=$(gh auth token --user <account with access>)`
 `gh auth status`) instead of switching the active account.
 
 Create the parent first, then each confirmed client issue with `-R <owner>/<client repo>`, and
-attach it to the parent as a sub-issue (cross-repository within one owner works):
+attach it to the parent as a sub-issue and mark it blocked by the parent, so the client issue shows
+"Blocked" until the backend one closes (cross-repository within one owner works for both):
 
 ```bash
 child_id=$(gh api repos/<owner>/<client repo>/issues/<child n> --jq .id)
+parent_id=$(gh api repos/<owner>/<backend repo>/issues/<parent n> --jq .id)
 gh api repos/<owner>/<backend repo>/issues/<parent n>/sub_issues -F sub_issue_id="$child_id"
+gh api repos/<owner>/<client repo>/issues/<child n>/dependencies/blocked_by -F issue_id="$parent_id"
 ```
 
-`sub_issue_id` is the issue's numeric `id`, not its number.
+`sub_issue_id` and `issue_id` are the issue's numeric `id`, not its number. A client issue that
+already names the parent but lacks either link gets both added, not a duplicate.
 
 Report each created issue's number and link.
 
