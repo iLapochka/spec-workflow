@@ -284,6 +284,28 @@ class SpecVerifyPlanTests(TestCase):
             if self.citations.current_symbol_hash(key=key) != stored
         )
 
+    def test_a_path_with_a_route_group_or_param_is_cited_whole(self):
+        reason = (
+            '`src/app/(tabs)/index.tsx:12`, `src/app/[screen].tsx:9-20`, `[...slug].tsx`; '
+            'see [api.ts](src/lib/api.ts:5)'
+        )
+        cited = [
+            (match.group('path'), match.group('start'))
+            for match in self.citations.CITATION.finditer(reason)
+            if match.group('path')
+        ]
+
+        self.assertEqual(
+            cited,
+            [
+                ('src/app/(tabs)/index.tsx', '12'),
+                ('src/app/[screen].tsx', '9'),
+                ('[...slug].tsx', None),
+                ('api.ts', None),
+                ('src/lib/api.ts', '5'),
+            ],
+        )
+
     def test_a_makefile_and_a_file_not_there_yet_carry_until_they_change(self):
         self.write(path='Makefile', text='worker:\n\tcelery worker -Q celery\n')
         symbols = self.citations.cited_symbols(

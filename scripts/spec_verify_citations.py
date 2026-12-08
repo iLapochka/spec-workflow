@@ -19,9 +19,12 @@ UV_LOCK_FILE = ROOT / 'uv.lock'
 NPM_LOCK_FILE = ROOT / 'package-lock.json'
 SYMBOLS_SCRIPT = Path(__file__).resolve().with_name('spec_verify_symbols.mjs')
 NODE_PARSED = ('.ts', '.tsx', '.js', '.jsx', '.mjs', '.css')
+# A whole `(group)` or `[param]` segment counts as a name, as Expo Router and Next.js write files;
+# a lone bracket does not, so a Markdown link `[api.ts](src/api.ts)` still cites `api.ts`.
+CITED_NAME = r'(?:[\w-]|\([\w-]+\)|\[[\w.-]+\])'
 CITED_PATH = (
-    r'(?:(?:apps|src|core|docker_files|docker|scripts|public|\.github)/[\w./-]*[\w-]'
-    r'|[\w-]+(?:\.[\w-]+)*\.(?:py|ya?ml|toml|tsx?|mjs|css|html|conf|json|sh)'
+    rf'(?:(?:apps|src|core|docker_files|docker|scripts|public|\.github)/(?:{CITED_NAME}|[./])*[\w-]'
+    rf'|{CITED_NAME}+(?:\.[\w-]+)*\.(?:py|ya?ml|toml|tsx?|mjs|css|html|conf|json|sh)'
     r'|\bMakefile\b|\bDockerfile\b)'
 )
 CITATION = re.compile(
