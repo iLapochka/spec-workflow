@@ -60,8 +60,9 @@ code_quality/check_file_size.py  # optional: the file size budget
 ```
 
 Specs live under `apps/<app>/specs/` (a Django project), `src/<context>/specs/` (a DDD one) or in
-one root `specs/<type>/<area>/` folder with `specs/INDEX.md` (a frontend, whose reports then sit
-side by side in `.claude/spec-verify-reports/`). Cited paths sit under `apps/`, `src/`, `core/`,
+one root `specs/<type>/<area>/` folder with `specs/INDEX.md` (a frontend). A report keeps its
+spec's path under `specs/`, in `.claude/spec-verify-reports/<app>/` (no `<app>/` for the root
+`specs/`), so two specs of one name in different types never share a report. Cited paths sit under `apps/`, `src/`, `core/`,
 `docker_files/`, `docker/`, `scripts/`, `public/` and `.github/`. Another layout needs `CITED_PATH`
 in `scripts/spec_verify_citations.py` widened.
 

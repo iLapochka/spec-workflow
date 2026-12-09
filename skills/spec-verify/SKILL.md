@@ -47,8 +47,7 @@ writes the report: never read the spec file, the previous report or its `.json`.
    it whole. Never read a
    test file, conversation history or `CLAUDE.md`. A second read turn only if a file points at
    one you need.
-3. **One turn:** Write `.claude/spec-verify-reports/<app>/<spec file stem>.partial.md` (no
-   `<app>/` for a spec in the root `specs/`) — only the rows you judged, then `### Failures` / `### Unclear` if non-empty — and run
+3. **One turn:** Write the file the plan's `partial:` line names — only the rows you judged, then `### Failures` / `### Unclear` if non-empty — and run
    `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/spec-verify.py merge <spec>`. It refuses a partial report that misses
    an item or row of the plan: fix the partial file and run it again. Answer with its summary line.
 

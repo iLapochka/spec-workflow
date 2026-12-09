@@ -109,7 +109,7 @@ class SpecVerifyPlanTests(TestCase):
     def verify_everything(self):
         items = self.items()
         self.write(
-            path='.claude/spec-verify-reports/demo/demo.partial.md',
+            path='.claude/spec-verify-reports/demo/unit/demo.partial.md',
             text=(
                 f'| 1 | {items["### A video has a link"]} | Video link | PASS | '
                 'apps/demo/models.py:2; F1 |\n'
@@ -181,7 +181,7 @@ class SpecVerifyPlanTests(TestCase):
         fact = '| F1 | Links are strings | linklib@1.0, @scope/urls@3.1 | source | 2026-12-01 |\n'
         self.write(path='package-lock.json', text='{"packages": {"node_modules/@scope/urls": {"version": "3.1"}}}')
         self.write(path='facts.md', text=fact)
-        for report in (self.root / '.claude/spec-verify-reports/demo').glob('demo.*'):
+        for report in (self.root / '.claude/spec-verify-reports/demo/unit').glob('demo.*'):
             report.unlink()
         self.verify_everything()
 
@@ -203,7 +203,7 @@ class SpecVerifyPlanTests(TestCase):
 
     def test_a_merge_missing_a_stale_row_is_refused(self):
         self.write(path='apps/demo/models.py', text=MODELS.replace('return self.url', 'return ""'))
-        self.write(path='.claude/spec-verify-reports/demo/demo.partial.md', text='')
+        self.write(path='.claude/spec-verify-reports/demo/unit/demo.partial.md', text='')
 
         self.assertEqual(self.script.merge(spec=SPEC), 1)
 
@@ -211,13 +211,13 @@ class SpecVerifyPlanTests(TestCase):
         self.write(path='apps/demo/models.py', text=MODELS.replace('return self.url', 'return ""'))
         item = self.items()['- An empty link is refused.']
         self.write(
-            path='.claude/spec-verify-reports/demo/demo.partial.md',
+            path='.claude/spec-verify-reports/demo/unit/demo.partial.md',
             text=f'| 3 | {item} | Empty link | FAIL | apps/demo/models.py:4-5 |\n\n### Failures\n- 3\n',
         )
 
         self.assertEqual(self.script.merge(spec=SPEC), 0)
 
-        report = (self.root / '.claude/spec-verify-reports/demo/demo.md').read_text()
+        report = (self.root / '.claude/spec-verify-reports/demo/unit/demo.md').read_text()
         self.assertIn('PASS: 3/4 | FAIL: 1/4 | UNCLEAR: 0/4 | ACCEPTED: 0/4', report)
         self.assertIn('### Failures', report)
         self.assertEqual(self.stale_numbers(), ['3'])
@@ -226,7 +226,7 @@ class SpecVerifyPlanTests(TestCase):
         self.write(path='apps/demo/models.py', text=MODELS.replace('return self.url', 'return ""'))
         item = self.items()['- An empty link is refused.']
         self.write(
-            path='.claude/spec-verify-reports/demo/demo.partial.md',
+            path='.claude/spec-verify-reports/demo/unit/demo.partial.md',
             text=f'| 3 | {item} | Empty link | FAIL | apps/demo/models.py:4-5 |\n',
         )
         self.script.merge(spec=SPEC)
@@ -243,7 +243,7 @@ class SpecVerifyPlanTests(TestCase):
         self.write(path='apps/demo/models.py', text=MODELS.replace('return self.url', 'return ""'))
         item = self.items()['- An empty link is refused.']
         self.write(
-            path='.claude/spec-verify-reports/demo/demo.partial.md',
+            path='.claude/spec-verify-reports/demo/unit/demo.partial.md',
             text=f'| 3 | {item} | Empty link | FAIL | apps/demo/models.py:4-5 |\n',
         )
         self.script.merge(spec=SPEC)
@@ -252,7 +252,26 @@ class SpecVerifyPlanTests(TestCase):
         with redirect_stdout(io.StringIO()):
             self.assertEqual(self.script.print_plan(spec=SPEC), 0)
 
-    def test_a_root_specs_folder_reports_side_by_side_and_hashes_css_by_rule(self):
+    def test_two_specs_of_one_name_in_different_types_keep_their_own_reports(self):
+        contract_spec = 'apps/demo/specs/contract/demo.md'
+        self.write(path=contract_spec, text=SPEC_TEXT)
+
+        self.assertEqual(len(self.script.build_plan(spec=contract_spec)['new_items']), 4)
+        self.assertEqual(len(self.plan()['carried']), 4)
+
+    def test_a_report_at_the_old_flat_path_moves_only_to_the_spec_it_names(self):
+        reports = self.root / '.claude/spec-verify-reports/demo'
+        for suffix in ('.md', '.json'):
+            (reports / f'unit/demo{suffix}').rename(reports / f'demo{suffix}')
+        self.write(path='apps/demo/specs/contract/demo.md', text=SPEC_TEXT)
+
+        self.script.report_path_of(spec='apps/demo/specs/contract/demo.md')
+        self.assertTrue((reports / 'demo.md').is_file())
+
+        self.assertEqual(len(self.plan()['carried']), 4)
+        self.assertFalse((reports / 'demo.md').exists())
+
+    def test_a_root_specs_folder_reports_by_its_path_and_hashes_css_by_rule(self):
         spec = 'specs/component/demo/buttons.md'
         css = '.primary {\n  color: red;\n}\n\n.ghost {\n  color: gray;\n}\n'
         self.write(path='src/buttons.css', text=css)
@@ -263,13 +282,13 @@ class SpecVerifyPlanTests(TestCase):
         )
         primary, ghost = (item['id'] for item in self.script.spec_items(spec=spec))
         self.write(
-            path='.claude/spec-verify-reports/buttons.partial.md',
+            path='.claude/spec-verify-reports/component/demo/buttons.partial.md',
             text=f'| 1 | {primary} | Red | PASS | src/buttons.css:1-3 |\n'
             f'| 2 | {ghost} | Gray | PASS | src/buttons.css:5-7 |\n',
         )
         with redirect_stdout(io.StringIO()):
             self.assertEqual(self.script.merge(spec=spec), 0)
-        self.assertTrue((self.root / '.claude/spec-verify-reports/buttons.md').is_file())
+        self.assertTrue((self.root / '.claude/spec-verify-reports/component/demo/buttons.md').is_file())
 
         self.write(path='src/buttons.css', text=css.replace('gray', 'silver').replace('  color', 'color'))
 

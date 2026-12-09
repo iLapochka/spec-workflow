@@ -37,9 +37,23 @@ def say(*, text: str) -> None:
 
 
 def report_path_of(*, spec: str) -> Path:
-    """`apps/<app>/specs/...` reports in `<app>/`; specs of the root `specs/` folder side by side."""
+    """The spec's path under `specs/`, in `<app>/` for `apps|src/<app>/specs/...`: names never clash."""
     top, package, *_ = spec.split('/')
-    return REPORTS_FOLDER / ('' if top == 'specs' else package) / Path(spec).name
+    parts = Path(spec).parts
+    app_folder = REPORTS_FOLDER / ('' if top == 'specs' else package)
+    report_path = app_folder / Path(*parts[parts.index('specs') + 1 :])
+    # ponytail: moves a report from the old flat path; drop once no repo keeps one there.
+    legacy_path = app_folder / Path(spec).name
+    if (
+        not report_path.is_file()
+        and legacy_path.is_file()
+        and f'File: `{spec}`' in legacy_path.read_text()
+    ):
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        for suffix in ('.md', '.json'):
+            if legacy_path.with_suffix(suffix).is_file():
+                legacy_path.with_suffix(suffix).rename(report_path.with_suffix(suffix))
+    return report_path
 
 
 # --- the spec ---------------------------------------------------------------------------------
@@ -201,7 +215,8 @@ def print_plan(*, spec: str, anyway: bool = False) -> int:
         text=f'{spec}: carry {len(plan["carried"])} rows; judge {len(plan["new_items"])} new or '
         f'changed items and re-judge {len(plan["stale"])} rows; drop {len(plan["dropped"])}; '
         f'number new rows from {plan["next_number"]}\n'
-        f'context: {", ".join(spec_context(spec=spec)) or "none"}'
+        f'context: {", ".join(spec_context(spec=spec)) or "none"}\n'
+        f'partial: {report_path_of(spec=spec).with_suffix(".partial.md").relative_to(ROOT)}'
     )
     for item in plan['new_items']:
         say(text=f'\nITEM {item["id"]} ({item["section"]}) — derive its rows:\n{item["text"]}')
