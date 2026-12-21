@@ -51,6 +51,15 @@ Add exactly one priority label too, and say in one line of the draft why that on
 | `P1` | Blocks the next release or the current epic, or a security gap outside production |
 | `P2` | Should be done: a real but bounded problem, a planned feature |
 | `P3` | Nice to have: a rare edge case, a cosmetic flaw, an idea without a plan |
+| `P4` | Later: not needed now; the issue names the trigger that makes it worth doing |
+
+Add exactly one app label too: the app (bounded context) the change lands in, named as its
+directory — `accounts` for `src/accounts/`, `shared` for the shared kernel; `tooling` when it lands
+outside every app (Makefile, CI, `scripts/`, `code_quality/`). Not the repository: that already
+says which project it is.
+
+Before creating, check that every label exists (`gh label list`); show any missing one in the draft
+and create it with `gh label create "<name>"` once the user confirms.
 
 ## Step 3 — Write the title
 
@@ -150,10 +159,11 @@ P2 for a client that only needs a new field).
 
 ## Step 6 — Show the draft, then create
 
-Show every draft (label, title, body) and wait for the user to confirm or edit. Then create:
+Show every draft (type, priority and app labels, title, body) and wait for the user to confirm or
+edit. Then create:
 
 ```bash
-gh issue create --label "<label>,<P0-P3>" --title "<title>" --body-file <file>
+gh issue create --label "<label>,<P0-P4>,<app>" --title "<title>" --body-file <file>
 ```
 
 Write the body to a file in the scratchpad with the Write tool and pass `--body-file` — inline
