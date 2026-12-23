@@ -19,6 +19,7 @@ The plugin holds only what is the same in every project. Each project keeps its 
 | --- | --- |
 | `/spec-workflow:start-task` | Finds or creates the task's issue, then switches to its `<type>/#<n>-<Title>` branch |
 | `/spec-workflow:spec-driven-development` | Grills the task, writes the behavioral spec, waits for a yes, then implements it |
+| `/spec-workflow:vibe-check` | For a vibe-coded branch: grills without looking at the code, writes the spec, changes the code to match, then runs code review, ponytail review and spec-verify |
 | `/spec-workflow:spec-verify` | Checks the code against a spec, row by row: PASS, FAIL, UNCLEAR or ACCEPTED |
 | `/spec-workflow:report-issue` | Drafts a bug, feature or question issue and creates it once you confirm |
 | `/spec-workflow:grill-me`, `/spec-workflow:grilling` | Stress-tests a plan with rounds of questions, each with a recommended answer |
