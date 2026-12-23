@@ -30,6 +30,22 @@ says, then `git fetch origin <integration branch>` and
 Resuming a PR: read its body and `git log --oneline -15`, keep its decisions, and go to the first
 unfinished step.
 
+### In a worktree
+
+Only when your prompt says you are in one:
+
+- Stay in it: every path you read, write or run is under `pwd`, never the main checkout's.
+- After switching to the branch, install the dependencies from the lock file, the way `CLAUDE.md` or
+  the README says. Never link or reuse the main checkout's `node_modules` or virtual environment.
+- An ignored file the project needs, such as `.env`, is there only if the project's
+  `.worktreeinclude` lists it. If one is missing, do not go and get it: run what works without it,
+  and name in the PR the file and the checks that did not run.
+- Other agents run tests at the same time. Where the project lets you set the port, the test database
+  or the container project name, use ones with the issue number in them. Never stop a process or
+  container you did not start. When a check fails on a busy port, a lock or a shared database, run it
+  again before treating it as a bug.
+- `git fetch` refused because of a lock: another agent is fetching; try again. Never delete the lock.
+
 ## Step 2 — Grill yourself
 
 Read `<root>/skills/grilling/SKILL.md` for the method: a design tree, worked in rounds until no

@@ -19,8 +19,8 @@ The plugin holds only what is the same in every project. Each project keeps its 
 | --- | --- |
 | `/spec-workflow:start-task` | Finds or creates the task's issue, then switches to its `<type>/#<n>-<Title>` branch |
 | `/spec-workflow:spec-driven-development` | Grills the task, writes the behavioral spec, waits for a yes, then implements it |
-| `/spec-workflow:vibe-check` | For a vibe-coded branch: grills without looking at the code, writes the spec, changes the code to match, then runs code review, ponytail review and spec-verify |
-| `/spec-workflow:strict-vibe` | Fixes one issue, all issues or only bugs without the user: per issue, a fresh agent grills itself, opens a PR with every question, answer and why, writes the specs, then the code, and runs the review chain. Never merges |
+| `/spec-workflow:vibe-check` | For a vibe-coded branch: shows the task, the problem and an example, grills without looking at the code, writes the spec, changes the code to match, then runs code review, ponytail review and spec-verify |
+| `/spec-workflow:strict-vibe` | Fixes one issue, all issues or only bugs without the user: per issue, a fresh agent grills itself, opens a PR with every question, answer and why, writes the specs, then the code, and runs the review chain. `#11 #12 #13 parallel 3` works on three at once, each in its own git worktree; list `.env` and the like in the project's `.worktreeinclude` so they are copied there. Never merges |
 | `/spec-workflow:spec-verify` | Checks the code against a spec, row by row: PASS, FAIL, UNCLEAR or ACCEPTED |
 | `/spec-workflow:report-issue` | Drafts a bug, feature or question issue and creates it once you confirm |
 | `/spec-workflow:grill-me`, `/spec-workflow:grilling` | Stress-tests a plan with rounds of questions, each with a recommended answer |

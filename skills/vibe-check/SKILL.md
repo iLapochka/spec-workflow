@@ -16,12 +16,21 @@ The code on this branch is a draft; the user's answers are the source of truth. 
 `/spec-workflow:spec-driven-development` for code that already exists: where the two differ, this
 skill wins.
 
-## Step 1 — Be on the task's branch
+## Step 1 — Show the brief, then be on the task's branch
 
-Run `git branch --show-current` and `git status --short`. If the branch already names an issue
-(`<type>/#<n>-...`), read that issue and go on.
+Run `git branch --show-current` and `git status --short`. If the branch (`<type>/#<n>-...`) or
+`$ARGUMENTS` names an issue, read it. Then, before any question, show the user in their language:
 
-Otherwise follow Steps 1–3 of `/spec-workflow:start-task` to find or create the issue and work out
+- **Task** — what the branch is meant to do, in one or two sentences.
+- **Problem** — what is wrong or missing without it, and for whom.
+- **Example** — one concrete case with realistic values: what the user does, what happens without
+  this task, what should happen with it.
+
+Take it only from the sources Step 2 allows, never from the code. Mark what you inferred as a guess;
+the grilling settles it. If those sources don't say what the task is, ask that one question first,
+then show the brief.
+
+If the branch already names an issue, go on to Step 2. Otherwise follow Steps 1–3 of `/spec-workflow:start-task` to find or create the issue and work out
 the branch name, with the user's yes. Then, **instead of its Step 4**, branch from where the code is,
 so commits and uncommitted changes both come along: `git switch --no-track -c <branch>`. Never start
 from `origin/dev` here: the vibe-coded commits would be left behind. If `<branch>` already exists,

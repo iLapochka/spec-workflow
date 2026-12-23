@@ -23,6 +23,8 @@ esac
 
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(echo "$INPUT" | jq -r '.cwd // empty' 2>/dev/null)}"
 [[ -z "$PROJECT_DIR" ]] && exit 0
+# An agent in its own worktree: CLAUDE_PROJECT_DIR still names the main checkout.
+[[ "$FILE_PATH" =~ ^(.*/\.claude/worktrees/[^/]+)/ ]] && PROJECT_DIR="${BASH_REMATCH[1]}"
 # Matched by repository-relative path: models.py exists in every app.
 RELATIVE_PATH="${FILE_PATH#"$PROJECT_DIR"/}"
 

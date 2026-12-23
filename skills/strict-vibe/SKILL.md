@@ -1,7 +1,7 @@
 ---
 name: "strict-vibe"
 description: "Strict vibe coding without the user: fix one issue, all issues or only bugs. Each issue gets a fresh agent that grills itself, opens a PR recording every question, answer and why, writes the specs, then the code, and runs the review chain. Commits and pushes issue branches, never merges."
-argument-hint: "Which issues: '#15', 'all issues', 'only bugs', 'P0 and P1 bugs in accounts'"
+argument-hint: "Which issues: '#15', 'all issues', 'only bugs', 'P0 and P1 bugs in accounts'; add 'parallel 4' for four at once"
 user-invocable: true
 disable-model-invocation: true
 ---
@@ -18,8 +18,10 @@ source, specs or diffs here.
 
 ## Step 1 — Before starting
 
-- `git status --short` must be empty. If not, stop and say what is in the way: this is the one thing
-  to ask about.
+- `parallel <N>` in `$ARGUMENTS` is how many agents work at once, not part of the issue filter; an
+  issue number is always written `#<n>`. Without it N is 1; `parallel` with no number is 3.
+- `git status --short -- ':!.claude/worktrees'` must be empty. If not, stop and say what is in the
+  way: this is the one thing to ask about.
 - Find the integration branch as Step 4 of `start-task` does: the one `CLAUDE.md` names, else the
   repository's default. Note the branch checked out now, to return to it at the end.
 - `gh`, when it cannot resolve the repository: prefix each call with
@@ -54,7 +56,8 @@ and what was left out, then start without waiting for a yes.
 
 ## Step 3 — One fresh agent per issue
 
-One at a time, never in parallel: they share the working tree. For each issue:
+With N = 1, one at a time: they share the working tree. With N above 1, follow "In parallel" below
+too. For each issue:
 
 1. Start a **new** agent with the Agent tool: `general-purpose`, never a fork, never an earlier
    issue's agent. This is what a `/clear` between tasks would do. Prompt:
@@ -74,6 +77,27 @@ An issue that ends as a draft, FAIL and UNCLEAR included, does not stop the queu
 next one, never wait for the user. Two in a row failing for the same outside
 reason (no access, the check command broken on the integration branch) do: stop and say why.
 
+### In parallel
+
+Each agent gets its own git worktree, so nothing is shared but the repository and the machine.
+
+- **Before the first agent**, run `git worktree list`. A queued issue's branch that is checked out
+  anywhere cannot be checked out again. In a worktree under `.claude/worktrees/` left by an earlier
+  run: if `git -C <path> status --short` is empty, `git worktree remove <path>`; if not, leave it.
+  An issue whose branch is still checked out somewhere is left out, with the path.
+- Leave out an issue blocked by another one in the queue, even when the user named it: its base
+  would lack the other's code. It goes in the next run, after that PR is merged.
+- **Start** the first N agents in one message, each with `isolation: "worktree"` and this line added
+  to the prompt: "You are in your own git worktree; other agents work on other issues at the same
+  time. Follow 'In a worktree' in issue.md." When one reports, check it and start the next issue at
+  once: never wait for the whole batch.
+- **Check** in the agent's worktree, whose path its result gives: `git -C <path> status --short`.
+  Then `git worktree remove <path>`, never with `--force`. A worktree that is already gone was
+  clean. To send work back after that, start a new agent with "Resume PR #<k>.".
+- A worktree that is still not clean after one more try stays where it is: report its path and go on
+  with the others, since it blocks nobody.
+- Stopping the queue means starting no new agent; those already running finish.
+
 ## Step 4 — Report
 
 Switch back to the branch noted in Step 1. Then:
@@ -82,7 +106,9 @@ Switch back to the branch noted in Step 1. Then:
 | --- | --- | --- | --- |
 | #<n> <title> | <url> | ready / draft | <decisions marked ⚠️, or why it is a draft> |
 
-Below it, the issues left out and why. End with: "Type `/clear` before the next run."
+Below it, the issues left out and why. After a parallel run, also list the files that more than one
+of its PRs changes (`gh pr diff <k> --name-only`), with those PRs: they will conflict once one is
+merged. Name the worktrees left behind. End with: "Type `/clear` before the next run."
 
 After a `/clear` or a crash the same command goes on: issues with a finished PR are left out, and
 drafts are resumed, except those waiting for issues.

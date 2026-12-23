@@ -12,7 +12,10 @@ FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
 [[ -z "$FILE_PATH" ]] && exit 0
 [[ -f "$FILE_PATH" ]] || exit 0
 
-cd "${CLAUDE_PROJECT_DIR:-$PWD}"
+PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$PWD}"
+# An agent in its own worktree: CLAUDE_PROJECT_DIR still names the main checkout.
+[[ "$FILE_PATH" =~ ^(.*/\.claude/worktrees/[^/]+)/ ]] && PROJECT_DIR="${BASH_REMATCH[1]}"
+cd "$PROJECT_DIR"
 [[ -f code_quality/check_file_size.py ]] || exit 0
 
 REPORT=$(python3 code_quality/check_file_size.py "$FILE_PATH" 2>&1) && exit 0
