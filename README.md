@@ -20,6 +20,7 @@ The plugin holds only what is the same in every project. Each project keeps its 
 | `/spec-workflow:start-task` | Finds or creates the task's issue, then switches to its `<type>/#<n>-<Title>` branch |
 | `/spec-workflow:spec-driven-development` | Grills the task, writes the behavioral spec, waits for a yes, then implements it |
 | `/spec-workflow:vibe-check` | For a vibe-coded branch: grills without looking at the code, writes the spec, changes the code to match, then runs code review, ponytail review and spec-verify |
+| `/spec-workflow:strict-vibe` | Fixes one issue, all issues or only bugs without the user: per issue, a fresh agent grills itself, opens a PR with every question, answer and why, writes the specs, then the code, and runs the review chain. Never merges |
 | `/spec-workflow:spec-verify` | Checks the code against a spec, row by row: PASS, FAIL, UNCLEAR or ACCEPTED |
 | `/spec-workflow:report-issue` | Drafts a bug, feature or question issue and creates it once you confirm |
 | `/spec-workflow:grill-me`, `/spec-workflow:grilling` | Stress-tests a plan with rounds of questions, each with a recommended answer |
@@ -27,7 +28,9 @@ The plugin holds only what is the same in every project. Each project keeps its 
 Hooks, on in every session of a project that enables the plugin:
 
 - **block-git-write** — refuses `git commit`, `git push`, changing remotes, and a branch that would
-  track `origin/<branch>`. The user commits and pushes.
+  track `origin/<branch>`. The user commits and pushes. One exception: once the user types
+  `/spec-workflow:strict-vibe`, **grant-git-write** lets that session commit and push, on a
+  `feature/#<n>-` or `bug/#<n>-` branch only, never with force.
 - **block-shell-file-writes** — refuses `sed -i`, redirects into source files and Python or Node
   one-liners that write files: edits go through Write/Edit, so the other hooks see them.
 - **remind-claude-md** — before a source file (`.py`, `.ts`, `.tsx`, `.js`, `.mjs`, `.css`) is

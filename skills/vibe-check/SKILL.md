@@ -3,6 +3,7 @@ name: "vibe-check"
 description: "For a branch whose code was written before its spec (vibe-coded): grill the user without looking at the code, write the spec from the answers, change the code to match, then always run code review, ponytail review and spec-verify. Use when the user wants to check, clean up or finish a vibe-coded branch."
 argument-hint: "What the branch is meant to do, or an issue number"
 user-invocable: true
+disable-model-invocation: true
 ---
 
 ## User Input

@@ -21,6 +21,19 @@ deny() {
   exit 0
 }
 
+# The user typed /spec-workflow:strict-vibe in this session (grant-git-write.sh): on an issue branch,
+# exactly these commands pass. No chaining, no force, no other ref, no --no-verify.
+SESSION=$(echo "$INPUT" | jq -r '.session_id // empty')
+if [[ "$SESSION" =~ ^[A-Za-z0-9_-]+$ && -f "${CLAUDE_PLUGIN_DATA:-/nonexistent}/git-write-grants/$SESSION" ]]; then
+  CWD=$(echo "$INPUT" | jq -r '.cwd // "."')
+  BRANCH=$(git -C "$CWD" branch --show-current 2>/dev/null || true)
+  COMMIT_FORM='^git commit (--allow-empty )?-F [A-Za-z0-9_./-]+$'
+  PUSH_FORM='^git push (-u )?origin HEAD$'
+  if [[ "$BRANCH" =~ ^(feature|bug)/#[0-9]+- ]] && [[ "$COMMAND" =~ $COMMIT_FORM || "$COMMAND" =~ $PUSH_FORM ]]; then
+    exit 0
+  fi
+fi
+
 # Normalize whitespace for matching.
 NORM=$(echo "$COMMAND" | tr '\n' ' ' | tr -s ' ')
 

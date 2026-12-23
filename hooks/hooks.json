@@ -1,6 +1,16 @@
 {
-  "description": "Never commit or push, edit files only with the tools, keep CLAUDE.md's rules in view, flag stale specs and oversized files.",
+  "description": "Never commit or push (except the issue branch, once the user types /spec-workflow:strict-vibe), edit files only with the tools, keep CLAUDE.md's rules in view, flag stale specs and oversized files.",
   "hooks": {
+    "UserPromptExpansion": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/grant-git-write.sh\""
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash",
